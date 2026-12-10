@@ -9,15 +9,20 @@ public class Sprzęgło extends Komponent{
         this.stanSprzęgła=false;
     }
 
+    public Sprzęgło(String producent, String model, double cena, double waga) {
+        super(producent, model, cena, waga);
+        this.stanSprzęgła = false;
+    }
+
     public Sprzęgło(){
 
     }
 
-    void wciśnij(){
+    public void wciśnij(){
         stanSprzęgła=true;
     }
 
-    void zwolnij(){
+    public void zwolnij(){
         stanSprzęgła=false;
     }
 

@@ -40,6 +40,26 @@ public class Samochód {
         return aktualnaPozycja;
     }
 
+    public Silnik getSilnik() {
+        return silnik;
+    }
+
+    public SkrzyniaBiegów getSkrzyniaBiegów() {
+        return skrzyniaBiegów;
+    }
+
+
+    public String getModel() { return model; }
+    public String getNrRej() { return nrRej; }
+    // Jeśli masz metodę obliczającą prędkość (np. getAktPredkosc()), zostaw ją; jeśli nie, dodaj np.:
+    public double getAktPredkosc() {
+        if (!stanWłączenia || skrzyniaBiegów.getAktualnyBieg() == 0) return 0;
+        return (silnik.getObroty() / (double) silnik.maxObroty) * predkoscMax; // przykładowy wzór, jeśli nie masz własnego
+    }
+    public double getWaga() {
+        return silnik.getWaga() + skrzyniaBiegów.getWaga() + skrzyniaBiegów.getSprzęgło().getWaga();
+    }
+
 
     public static void main(String[] args) {
         Sprzęgło sprzeglo = new Sprzęgło("Mopar", "Heavy-Duty");
@@ -73,6 +93,11 @@ public class Samochód {
         System.out.println("Aktualny bieg: " + s.skrzyniaBiegów.aktualnyBieg);
         System.out.println("Sprzęgło wciśnięte: " + s.skrzyniaBiegów.sprzęgło.isStanSprzęgła());
         System.out.println("Pozycja: " + s.getAktPozycja().getPozycja());
+    }
+
+    @Override
+    public String toString() {
+        return model + " (" + nrRej + ")";
     }
 
 }

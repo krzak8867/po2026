@@ -6,28 +6,42 @@ public class SkrzyniaBiegów extends Komponent {
     int aktualnyBieg;
     int iloscBiegow;
 
-    public SkrzyniaBiegów(String producent, String model, int iloscBiegow, Sprzęgło sprzęgło) {
-        super(producent, model);
-        this.aktualnyBieg=0;
-        this.iloscBiegow=iloscBiegow;
+    public SkrzyniaBiegów(String producent, String model, double cena, double waga, int iloscBiegow, Sprzęgło sprzęgło) {
+        super(producent, model, cena, waga);
+        this.aktualnyBieg = 0;
+        this.iloscBiegow = iloscBiegow;
         this.sprzęgło = sprzęgło;
-
     }
 
-    public SkrzyniaBiegów(){
-
+    public SkrzyniaBiegów(String producent, String model, int iloscBiegow, Sprzęgło sprzęgło) {
+        this(producent, model, 0.0, 0.0, iloscBiegow, sprzęgło);
     }
 
-    void zwiększBieg(){
-        if (sprzęgło.isStanSprzęgła() && aktualnyBieg < iloscBiegow) {
+    public int getAktualnyBieg() {
+        return aktualnyBieg;
+    }
+
+    public void zwiększBieg() {
+        if (!sprzęgło.isStanSprzęgła()) {
+            throw new IllegalStateException("Nie można zmienić biegu bez wciśniętego sprzęgła!");
+        }
+        if (aktualnyBieg < iloscBiegow) {
             aktualnyBieg = aktualnyBieg + 1;
         }
     }
 
-    void zmniejszBieg(){
-        if (sprzęgło.isStanSprzęgła() && aktualnyBieg > 0) {
+    public void zmniejszBieg() {
+        if (!sprzęgło.isStanSprzęgła()) {
+            throw new IllegalStateException("Nie można zmienić biegu bez wciśniętego sprzęgła!");
+        }
+        if (aktualnyBieg > 0) {
             aktualnyBieg = aktualnyBieg - 1;
         }
+    }
+
+
+    public Sprzęgło getSprzęgło() {
+        return sprzęgło;
     }
 
 }
