@@ -1,38 +1,97 @@
 @startuml
-left to right direction
+title System zarządzania flotą dronów dostawczych
 
-' TODO: zastąpcie "Użytkownik" właściwą nazwą aktora (np. Klient, Pracownik,
-' Administrator...) i dodajcie kolejnych aktorów, jeśli ich macie więcej.
-actor "Użytkownik" as User
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
 
-package "Nazwa waszej aplikacji" {
-
-    ' TODO: to są tylko przykładowe, generyczne przypadki użycia.
-    ' Zastąpcie je / dopiszcie własne, dopasowane do waszego tematu projektu.
-    usecase "Zaloguj się" as UC_Login
-    usecase "Przeglądaj dane" as UC_Browse
-    usecase "Dodaj nowy element" as UC_Add
-    usecase "Edytuj istniejący element" as UC_Edit
-    usecase "Usuń element" as UC_Delete
-
-    User --> UC_Login
-    User --> UC_Browse
-    User --> UC_Add
-    User --> UC_Edit
-    User --> UC_Delete
-
-    ' Przykład relacji <<include>> — UC_Add zawsze wymaga bycia zalogowanym.
-    UC_Add .> UC_Login : <<include>>
-    UC_Edit .> UC_Login : <<include>>
-    UC_Delete .> UC_Login : <<include>>
+class Pozycja {
+  - x : double
+  - y : double
+  + obliczOdleglosc(cel : Pozycja) : double
 }
 
-' Wskazówki:
-' - left to right direction układa aktorów po lewej, przypadki po prawej
-'   (czytelniejsze przy więcej niż 1 aktorze).
-' - <<include>> = przypadek ZAWSZE wywołuje inny jako swoją część.
-' - <<extend>> = przypadek OPCJONALNIE rozszerza inny, tylko w pewnych warunkach.
-' - Grupujcie powiązane przypadki użycia w podpakiety (package "Nazwa grupy" { ... }),
-'   jeśli macie ich więcej niż 5-6 — tak jak w materiale z zajęć (system biblioteczny).
+class RodzajDrona {
+  - szybkosc : double
+  - pojemnoscBaterii : double
+  - udzwig : double
+  - model : String
+}
+
+class Dron {
+  - pozycja : Pozycja
+  - czyUszkodzony : boolean
+  - rodzaj : RodzajDrona
+  - poziomBaterii : double
+  + getPozycjaDrona() : Pozycja
+  + wlacz() : void
+  + wylacz() : void
+}
+
+class Magazyn {
+  + {static} MAX_ILOSC_DRONOW : int = 20
+  - pozycja : Pozycja
+  - drony : List<Dron>
+  - iloscDronowKazdegoRodzaju : Map<RodzajDrona, Integer>
+  + getPozycja() : Pozycja
+  + czyPrzyjmuje() : boolean
+  + dodajDrona(dron : Dron) : boolean
+}
+
+class FabrykaDronow {
+  + {static} MAX_DRONOW_W_SYSTEMIE : int = 80
+  - licznikUtworzonychDronow : int
+  + stworzDrony(rodzaj : RodzajDrona, ilosc : int) : List<Dron>
+}
+
+class FabrykaMagazynow {
+  + {static} ILOSC_MAGAZYNOW : int = 4
+  + stworzMagazyny() : List<Magazyn>
+}
+
+class Przesylka {
+  - waga : double
+  + czyPrzesylkaDlaDrona() : boolean
+}
+
+class Trasa {
+  - punkty : List<Pozycja>
+  + getPozycja() : Pozycja
+  + obliczDroge(start : Pozycja, cel : Pozycja) : List<Pozycja>
+}
+
+class Usterki {
+  - czyUszkodzony : boolean
+  - gdzieUszkodzony : Pozycja
+  + zglosUsterke(dron : Dron, pozycja : Pozycja) : void
+  + przydzielDronaRatunkowego(uszkodzonyDron : Dron) : Dron
+}
+
+class PrzydzialDrona {
+  + sprawdzPoziomBaterii(dron : Dron, trasa : Trasa) : boolean
+  + obliczDroge(start : Pozycja, cel : Pozycja) : Trasa
+  + czyUszkodzony(dron : Dron) : boolean
+  + czyUniesie(dron : Dron, przesylka : Przesylka) : boolean
+  + przydziel(przesylka : Przesylka) : Dron
+}
+
+
+' Relacje między klasami
+FabrykaDronow ..> Dron : tworzy (max 80) >
+FabrykaDronow ..> RodzajDrona : używa >
+FabrykaMagazynow ..> Magazyn : tworzy (4 szt.) >
+Magazyn "1" o-- "0..20" Dron : przechowuje >
+Dron "1" --> "1" RodzajDrona : ma typ >
+Dron --> Pozycja : znajduje się w >
+Magazyn --> Pozycja : znajduje się w >
+
+PrzydzialDrona ..> Przesylka : analizuje >
+PrzydzialDrona ..> Dron : wybiera >
+PrzydzialDrona ..> Trasa : wykorzystuje >
+Usterki ..> Dron : monitoruje >
+Usterki ..> PrzydzialDrona : zleca ratunek >
+Usterki --> Pozycja : zapisuje miejsce >
+Trasa o-- Pozycja : składa się z >
+
+
 
 @enduml
