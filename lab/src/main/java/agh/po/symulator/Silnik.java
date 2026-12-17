@@ -6,6 +6,10 @@ public class Silnik extends Komponent {
     int maxObroty;
     int obroty;
 
+    public int getMaxObroty() {
+        return maxObroty;
+    }
+
     public Silnik(String producent, String model, double cena, double waga, int maxObroty) {
         super(producent, model, cena, waga);
         this.maxObroty = maxObroty;

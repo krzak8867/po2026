@@ -6,6 +6,9 @@ public class SkrzyniaBiegów extends Komponent {
     int aktualnyBieg;
     int iloscBiegow;
 
+    public int getIloscBiegow() {
+        return iloscBiegow;
+    }
     public SkrzyniaBiegów(String producent, String model, double cena, double waga, int iloscBiegow, Sprzęgło sprzęgło) {
         super(producent, model, cena, waga);
         this.aktualnyBieg = 0;

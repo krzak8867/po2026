@@ -1,9 +1,12 @@
 package agh.po.symulatorgui;
 
 import agh.po.symulator.*;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -12,8 +15,10 @@ import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import java.io.IOException;
 
-public class SamochodController {
+public class SamochodController implements SamochodListener {
 
     private ObservableList<Samochód> samochody = FXCollections.observableArrayList();
     private Samochód samochod;
@@ -23,6 +28,7 @@ public class SamochodController {
     @FXML private TextField registrationTextField;
     @FXML private TextField carWeightTextField;
     @FXML private TextField speedTextField;
+    @FXML private TextField maxSpeedTextField;
     @FXML private Button startButton;
     @FXML private Button stopButton;
 
@@ -31,6 +37,7 @@ public class SamochodController {
     @FXML private TextField gearboxPriceTextField;
     @FXML private TextField gearboxWeightTextField;
     @FXML private TextField gearTextField;
+    @FXML private TextField gearsCountTextField;
     @FXML private Button gearUpButton;
     @FXML private Button gearDownButton;
 
@@ -39,6 +46,7 @@ public class SamochodController {
     @FXML private TextField enginePriceTextField;
     @FXML private TextField engineWeightTextField;
     @FXML private TextField rpmTextField;
+    @FXML private TextField maxRpmTextField;
     @FXML private Button accelerateButton;
     @FXML private Button decelerateButton;
 
@@ -59,6 +67,22 @@ public class SamochodController {
     @FXML private ImageView carImageView;
     @FXML private Label carMapLabel;
 
+    @Override
+    public void update() {
+        Platform.runLater(this::refresh);
+    }
+
+    private void ustawAktywny(Samochód nowy) {
+        if (samochod != null) {
+            samochod.removeListener(this);
+        }
+        samochod = nowy;
+        if (samochod != null) {
+            samochod.addListener(this);
+        }
+        refresh();
+    }
+
     @FXML
     public void initialize() {
         // Samochód 1: Dodge Challenger
@@ -76,15 +100,17 @@ public class SamochodController {
         samochody.addAll(dodge, mustang);
 
         carComboBox.setItems(samochody);
+        carComboBox.setOnAction(event -> ustawAktywny(carComboBox.getSelectionModel().getSelectedItem()));
         carComboBox.getSelectionModel().selectFirst();
-        samochod = carComboBox.getSelectionModel().getSelectedItem();
+        ustawAktywny(carComboBox.getSelectionModel().getSelectedItem());
 
-        carComboBox.setOnAction(event -> {
-            samochod = carComboBox.getSelectionModel().getSelectedItem();
-            refresh();
+        // Obsługa kliknięcia na mapie - ustawienie celu jazdy
+        mapPane.setOnMouseClicked(event -> {
+            if (samochod != null) {
+                Pozycja cel = new Pozycja(event.getX(), event.getY());
+                samochod.jedzDo(cel);
+            }
         });
-
-        refresh();
     }
 
     private void refresh() {
@@ -93,14 +119,17 @@ public class SamochodController {
             registrationTextField.clear();
             carWeightTextField.clear();
             speedTextField.clear();
+            maxSpeedTextField.clear();
             gearboxNameTextField.clear();
             gearboxPriceTextField.clear();
             gearboxWeightTextField.clear();
             gearTextField.clear();
+            gearsCountTextField.clear();
             engineNameTextField.clear();
             enginePriceTextField.clear();
             engineWeightTextField.clear();
             rpmTextField.clear();
+            maxRpmTextField.clear();
             clutchNameTextField.clear();
             clutchPriceTextField.clear();
             clutchWeightTextField.clear();
@@ -117,6 +146,7 @@ public class SamochodController {
         registrationTextField.setText(samochod.getNrRej());
         carWeightTextField.setText(String.valueOf(samochod.getWaga()));
         speedTextField.setText(String.format("%.1f", samochod.getAktPredkosc()));
+        maxSpeedTextField.setText(String.valueOf(samochod.getPredkoscMax()));
 
         // 2. Sekcja Skrzynia Biegów
         SkrzyniaBiegów sb = samochod.getSkrzyniaBiegów();
@@ -124,6 +154,7 @@ public class SamochodController {
         gearboxPriceTextField.setText(String.valueOf(sb.getCena()));
         gearboxWeightTextField.setText(String.valueOf(sb.getWaga()));
         gearTextField.setText(String.valueOf(sb.getAktualnyBieg()));
+        gearsCountTextField.setText(String.valueOf(sb.getIloscBiegow()));
 
         // 3. Sekcja Silnik
         Silnik s = samochod.getSilnik();
@@ -131,6 +162,7 @@ public class SamochodController {
         enginePriceTextField.setText(String.valueOf(s.getCena()));
         engineWeightTextField.setText(String.valueOf(s.getWaga()));
         rpmTextField.setText(String.valueOf(s.getObroty()));
+        maxRpmTextField.setText(String.valueOf(s.getMaxObroty()));
 
         // 4. Sekcja Sprzęgło
         Sprzęgło sp = sb.getSprzęgło();
@@ -159,11 +191,10 @@ public class SamochodController {
             samochody.remove(samochod);
             if (!samochody.isEmpty()) {
                 carComboBox.getSelectionModel().selectFirst();
-                samochod = carComboBox.getSelectionModel().getSelectedItem();
+                ustawAktywny(carComboBox.getSelectionModel().getSelectedItem());
             } else {
-                samochod = null;
+                ustawAktywny(null);
             }
-            refresh();
         }
     }
 
@@ -171,63 +202,81 @@ public class SamochodController {
     private void onStartButton() {
         if (samochod == null) return;
         samochod.włącz();
-        refresh();
     }
 
     @FXML
     private void onStopButton() {
         if (samochod == null) return;
         samochod.wyłącz();
-        refresh();
     }
 
     @FXML
     private void onGearUpButton() {
         if (samochod == null) return;
         try {
-            samochod.getSkrzyniaBiegów().zwiększBieg();
+            samochod.zwiekszBieg();
         } catch (Exception e) {
             pokazBlad(e.getMessage());
         }
-        refresh();
     }
 
     @FXML
     private void onGearDownButton() {
         if (samochod == null) return;
         try {
-            samochod.getSkrzyniaBiegów().zmniejszBieg();
+            samochod.zmniejszBieg();
         } catch (Exception e) {
             pokazBlad(e.getMessage());
         }
-        refresh();
     }
 
     @FXML
     private void onAccelerateButton() {
         if (samochod == null) return;
-        samochod.getSilnik().zwiekszObroty(500);
-        refresh();
+        samochod.zwiekszObroty(500);
     }
 
     @FXML
     private void onDecelerateButton() {
         if (samochod == null) return;
-        samochod.getSilnik().zmniejszObroty(500);
-        refresh();
+        samochod.zmniejszObroty(500);
     }
 
     @FXML
     private void onPressClutchButton() {
         if (samochod == null) return;
-        samochod.getSkrzyniaBiegów().getSprzęgło().wciśnij();
-        refresh();
+        samochod.wcisnijSprzeglo();
     }
 
     @FXML
     private void onReleaseClutchButton() {
         if (samochod == null) return;
-        samochod.getSkrzyniaBiegów().getSprzęgło().zwolnij();
-        refresh();
+        samochod.zwolnijSprzeglo();
+    }
+
+    @FXML
+    private void onAddCarButton() throws IOException {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("dodaj-samochod-view.fxml"));
+        Stage stage = new Stage();
+        stage.setScene(new Scene(loader.load()));
+        stage.setTitle("Dodaj nowy samochód");
+        DodajSamochodController ctrl = loader.getController();
+        ctrl.setMainController(this);
+        stage.show();
+    }
+
+    public void dodajSamochod(Samochód nowy) {
+        samochody.add(nowy);
+        carComboBox.getSelectionModel().select(nowy);
+        ustawAktywny(nowy);
+    }
+
+    public boolean czyRejestracjaIstnieje(String nrRej) {
+        for (Samochód s : samochody) {
+            if (s.getNrRej().equalsIgnoreCase(nrRej)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
